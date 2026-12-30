@@ -1222,8 +1222,11 @@ enum LocomotionTests {
                 let vxBefore = p.vel.x
                 let vzBefore = p.vel.z
                 let loco = freshLoco()
+                let start = p.pos
                 _ = loco.step(p, DesiredMove(), dt)
                 let at = "\(state.rawValue) gather, \(label)"
+                Check.near(p.pos.x - start.x, p.vel.x * dt, mathTol, "\(at): covers x distance")
+                Check.near(p.pos.z - start.z, p.vel.z * dt, mathTol, "\(at): covers z distance")
                 if shouldTakeOff {
                     Check.ok(p.air.airborne, "\(at): takes off")
                     Check.eq(p.state, state, "\(at): state name is unchanged by takeoff")
@@ -1333,8 +1336,11 @@ enum LocomotionTests {
             p.vel = Vec3d(1.0, 0, 0.5)
             let vxBefore = p.vel.x, vzBefore = p.vel.z
             let loco = freshLoco()
+            let start = p.pos
             _ = loco.step(p, DesiredMove(), dt)
             let at = "recovery, \(label)"
+            Check.near(p.pos.x - start.x, p.vel.x * dt, mathTol, "\(at): covers x distance")
+            Check.near(p.pos.z - start.z, p.vel.z * dt, mathTol, "\(at): covers z distance")
             if wantDone {
                 // `enter(p, .idle, 0)` fires, but the SAME step then returns
                 // control=1 and runs `solveGround`, whose own end-of-step

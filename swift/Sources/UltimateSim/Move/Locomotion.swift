@@ -683,8 +683,7 @@ public final class Locomotion {
         }
 
         p.vel.y -= moveG * dt
-        p.pos.x += p.vel.x * dt
-        p.pos.z += p.vel.z * dt
+        advanceHorizontal(p, dt)
         p.pos.y += p.vel.y * dt
 
         // ALIAS SITE, as in `step`.
@@ -718,6 +717,11 @@ public final class Locomotion {
 
     // MARK: - grounded
 
+    private func advanceHorizontal(_ p: LocoPlayer, _ dt: Double) {
+        p.pos.x += p.vel.x * dt
+        p.pos.z += p.vel.z * dt
+    }
+
     private func stepGround(_ p: LocoPlayer, _ desired: DesiredMove, _ dt: Double) {
         let control = groundPhase(p, desired, dt)
         if control > 0 { solveGround(p, desired, dt, control) }
@@ -741,8 +745,9 @@ public final class Locomotion {
             let decay = Foundation.exp(-2.2 * dt)
             p.vel.x *= decay
             p.vel.z *= decay
-            advanceGaitFor(p, desired, dt)
             if p.stateT >= p.stateDur { takeoff(p) }
+            advanceHorizontal(p, dt)
+            advanceGaitFor(p, desired, dt)
             return 0
 
         case .landing:
@@ -773,6 +778,7 @@ public final class Locomotion {
                 enter(p, .idle, 0)
                 return 1
             }
+            advanceHorizontal(p, dt)
             return 0
 
         case .stumble:
@@ -936,8 +942,7 @@ public final class Locomotion {
             ns = 0
         }
 
-        p.pos.x += p.vel.x * dt
-        p.pos.z += p.vel.z * dt
+        advanceHorizontal(p, dt)
 
         // ---- facing -------------------------------------------------------------
         turnToward(p, desired, mode, dx, dz, ns, der.turnRate, dt)
@@ -1162,8 +1167,7 @@ public final class Locomotion {
         let k = ns / s
         p.vel.x *= k
         p.vel.z *= k
-        p.pos.x += p.vel.x * dt
-        p.pos.z += p.vel.z * dt
+        advanceHorizontal(p, dt)
     }
 
     private func getUpTime(_ p: LocoPlayer) -> Double {

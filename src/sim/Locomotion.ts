@@ -751,8 +751,7 @@ export class Locomotion implements System {
     }
 
     p.vel.y -= G * dt;
-    p.pos.x += p.vel.x * dt;
-    p.pos.z += p.vel.z * dt;
+    this.advanceHorizontal(p, dt);
     p.pos.y += p.vel.y * dt;
 
     this.probe.sample(p.pos.x, p.pos.z, SURF);
@@ -785,6 +784,11 @@ export class Locomotion implements System {
 
   /* -------------------------------------------------------------- grounded */
 
+  private advanceHorizontal(p: LocoPlayer, dt: number): void {
+    p.pos.x += p.vel.x * dt;
+    p.pos.z += p.vel.z * dt;
+  }
+
   private stepGround(p: LocoPlayer, desired: DesiredMove, dt: number): void {
     const control = this.groundPhase(p, desired, dt);
     if (control > 0) this.solveGround(p, desired, dt, control);
@@ -811,8 +815,9 @@ export class Locomotion implements System {
         const decay = Math.exp(-2.2 * dt);
         p.vel.x *= decay;
         p.vel.z *= decay;
-        this.advanceGaitFor(p, desired, dt);
         if (p.stateT >= p.stateDur) this.takeoff(p);
+        this.advanceHorizontal(p, dt);
+        this.advanceGaitFor(p, desired, dt);
         return 0;
       }
 
@@ -843,6 +848,7 @@ export class Locomotion implements System {
           this.enter(p, 'idle', 0);
           return 1;
         }
+        this.advanceHorizontal(p, dt);
         return 0;
       }
 
@@ -969,8 +975,7 @@ export class Locomotion implements System {
     }
     if (ns < 0.02) { p.vel.x = 0; p.vel.z = 0; ns = 0; }
 
-    p.pos.x += p.vel.x * dt;
-    p.pos.z += p.vel.z * dt;
+    this.advanceHorizontal(p, dt);
 
     // ---- facing -------------------------------------------------------------
     this.turnToward(p, desired, mode, dx, dz, ns, der.turnRate, dt);
@@ -1143,8 +1148,7 @@ export class Locomotion implements System {
     const k = ns / s;
     p.vel.x *= k;
     p.vel.z *= k;
-    p.pos.x += p.vel.x * dt;
-    p.pos.z += p.vel.z * dt;
+    this.advanceHorizontal(p, dt);
   }
 
   private getUpTime(p: LocoPlayer): number {

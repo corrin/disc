@@ -373,6 +373,41 @@ function testJump(): void {
   between('hang time', air, 0.55, 0.95, ' s');
   between('gather (jumps are not instant)', gather, 0.10, 0.20, ' s');
 
+  for (const hz of [120, 240]) {
+    const dt = 1 / hz;
+    for (const action of ['jump', 'layout'] as const) {
+      const { loco: motor } = makeLoco();
+      const player = motor.create({ id: 1, attr: ELITE });
+      const approach: DesiredMove = { dir: dir(3, 4), mode: 'sprint' };
+      for (let i = 0; i < hz; i++) motor.step(player, approach, dt);
+      motor.step(player, { ...approach, [action]: true }, dt);
+      let error = 0, steps = 0;
+      while (!player.air.airborne && player.state === action && steps < hz) {
+        const { x, z } = player.pos;
+        motor.step(player, approach, dt);
+        error += Math.hypot(player.pos.x - x - player.vel.x * dt, player.pos.z - z - player.vel.z * dt);
+        steps++;
+      }
+      ok(`${hz} Hz running ${action} covers its ground through takeoff`,
+        steps > 1 && player.air.airborne && spd(player) > 1 && error < 1e-9,
+        `${steps} steps, ${fmt(error)} m lost`);
+      if (action !== 'layout') continue;
+      let recovery = 0;
+      error = 0;
+      for (let i = 0; i < 3 * hz; i++) {
+        const { x, z } = player.pos;
+        const gettingUp = player.state === 'recovery';
+        motor.step(player, approach, dt);
+        if (!gettingUp) continue;
+        recovery++;
+        error += Math.hypot(player.pos.x - x - player.vel.x * dt, player.pos.z - z - player.vel.z * dt);
+        if (player.state !== 'recovery') break;
+      }
+      ok(`${hz} Hz layout accounts for residual speed while rising`,
+        recovery > 1 && !player.prone && error < 1e-9, `${recovery} steps, ${fmt(error)} m lost`);
+    }
+  }
+
   // Running approach adds to the leap.
   const { loco: l2 } = makeLoco();
   const r = l2.create({ id: 1, attr: ELITE });
